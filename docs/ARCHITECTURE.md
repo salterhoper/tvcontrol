@@ -128,13 +128,15 @@ single-purpose and cheap:
 - **Status:** Accepted
 - **Context:** Android gives no API for injecting key events into other apps (`INJECT_EVENTS` is
   signature-level). Root and ADB-over-WiFi both work but exclude most retail TVs.
-- **Decision:** Drive the *focus system* through an `AccessibilityService`:
-  `focusSearch()` + `ACTION_FOCUS` for direction, `ACTION_CLICK`/gesture tap for OK,
+- **Decision:** Everything goes through an `AccessibilityService`. On Android 13+ arrows and OK
+  are real key presses (`GLOBAL_ACTION_DPAD_*`). Before that, drive the *focus system*:
+  `focusSearch()` + `ACTION_FOCUS` for direction, `ACTION_CLICK`/gesture tap for OK. Then
   `ACTION_SET_TEXT` + `ACTION_IME_ENTER` for typing, `performGlobalAction` for Back/Home/Recents,
   and `AudioManager` for volume/media (no permission needed at all).
 - **Consequences:** Works on stock, unrooted TVs after one toggle in Accessibility settings.
-  Movement quality depends on the app: TV UIs are focus-based so it is usually exact, but apps that
-  hide their focus targets report a failure instead of guessing. MENU long-press and POWER are out
+  On Android 13+ arrows and OK behave like the physical remote in every app; a press at the edge of
+  a screen is still reported as sent, because Android does not say what the app did with it. Before
+  Android 13, apps that hide their focus targets report a failure instead of guessing. MENU long-press and POWER are out
   of reach.
 - **Alternatives:** ADB-over-localhost (needs developer options + pairing, breaks on reboot);
   root (`input keyevent` works everywhere but requires an unlocked device); a virtual IME (only

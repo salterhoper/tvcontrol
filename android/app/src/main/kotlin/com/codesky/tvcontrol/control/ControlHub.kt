@@ -15,8 +15,8 @@ import kotlinx.serialization.Serializable
  * Routing rules, in order of what is actually possible on Android TV:
  *  - volume and media transport: always available, handled by the audio stack;
  *  - back/home/recents and text entry: accessibility engine;
- *  - directional movement and OK: accessibility engine, focus based (see the
- *    accessibility service for why this is the honest limit without root).
+ *  - directional movement and OK: accessibility engine, as real key presses on
+ *    Android 13+ and focus based before that (see the accessibility service).
  */
 class ControlHub(
     private val bridge: AccessibilityBridge,

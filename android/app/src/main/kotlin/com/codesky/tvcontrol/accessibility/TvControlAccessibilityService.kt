@@ -36,21 +36,16 @@ import kotlin.coroutines.resume
  *
  * ## What accessibility can and cannot do on Android TV
  *
- * A normal app cannot inject key events system wide (that needs INJECT_EVENTS, root
- * or an ADB connection). What an accessibility service *can* do is drive the focus
- * system, which is how every Android TV launcher and app is built:
- *
- *  - directional movement: [AccessibilityNodeInfo.focusSearch] finds the node that
- *    *would* take focus in a direction; asking that node to take focus moves the
- *    selection exactly like a D-pad press in the vast majority of TV UIs;
- *  - OK: the focused node is asked to click, falling back to a touch tap at its
- *    centre (apps on TV are touch based underneath);
+ *  - arrows and OK on Android 13+: GLOBAL_ACTION_DPAD_* makes the system send a real
+ *    key press, so every app reacts exactly as it does to the physical remote - also
+ *    players, web views and custom UIs that show accessibility no focus at all;
+ *  - arrows and OK before Android 13: no key can be sent, so the focus system is driven
+ *    instead. [AccessibilityNodeInfo.focusSearch] finds the node that would take focus
+ *    and OK clicks the focused node, or taps its centre. This only works in apps that
+ *    expose their focus; when they do not, the failure is reported, not guessed at;
  *  - back/home/recents: real global actions, these behave like the remote;
  *  - typing: ACTION_SET_TEXT writes straight into the focused field, and on Android
  *    11+ ACTION_IME_ENTER submits it. This is the "autotyping" feature.
- *
- * When an app refuses to move focus (a few custom players do), the failure is
- * reported instead of guessed at: honest limits beat silently wrong behaviour.
  */
 class TvControlAccessibilityService : AccessibilityService() {
 
@@ -194,6 +189,8 @@ class TvControlAccessibilityService : AccessibilityService() {
 
     /** FOCUS_UP / FOCUS_DOWN / FOCUS_LEFT / FOCUS_RIGHT. */
     suspend fun navigate(direction: Int): ActionResult = main {
+        if (pressDpad(direction)) return@main ActionResult.ok(via = "dpad-key", moved = true)
+
         val root = appRoot() ?: return@main ActionResult.fail("No window is showing anything to navigate")
         val anchor = focusedNode(root) ?: firstFocusable(root)
         ?: return@main ActionResult.fail("Nothing on this screen can take focus")
@@ -234,7 +231,27 @@ class TvControlAccessibilityService : AccessibilityService() {
         )
     }
 
+    /**
+     * Presses a real D-pad key: a FOCUS_* direction, or OK for null. False when this Android
+     * version cannot. The screen mirror follows from the events the press causes; rebuilding
+     * it here would read the screen before the app has reacted, and slow down held arrows.
+     */
+    private fun pressDpad(direction: Int?): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        val action = when (direction) {
+            null -> GLOBAL_ACTION_DPAD_CENTER
+            View.FOCUS_UP -> GLOBAL_ACTION_DPAD_UP
+            View.FOCUS_DOWN -> GLOBAL_ACTION_DPAD_DOWN
+            View.FOCUS_LEFT -> GLOBAL_ACTION_DPAD_LEFT
+            View.FOCUS_RIGHT -> GLOBAL_ACTION_DPAD_RIGHT
+            else -> return false
+        }
+        return performGlobalAction(action)
+    }
+
     suspend fun activate(): ActionResult = main {
+        if (pressDpad(null)) return@main ActionResult.ok(via = "dpad-key", moved = true)
+
         val root = appRoot() ?: return@main ActionResult.fail("No window to press OK on")
         val start = focusedNode(root) ?: firstFocusable(root)
         ?: return@main ActionResult.fail("Nothing is focused")

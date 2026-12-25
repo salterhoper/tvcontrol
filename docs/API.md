@@ -76,7 +76,7 @@ keyboard's search key (`ACTION_IME_ENTER`, Android 11+).
 
 | Call | Body | Returns |
 | --- | --- | --- |
-| `POST /api/key` | `{"key":"down","repeat":1}` | `{"key":"down","result":{"ok":true,"via":"focus","moved":true}}` |
+| `POST /api/key` | `{"key":"down","repeat":1}` | `{"key":"down","result":{"ok":true,"via":"dpad-key","moved":true}}` |
 | `POST /api/text` | `{"text":"dune","mode":"replace","submit":false}` | `TextResult` |
 | `POST /api/launch` | `{"query":"netflix"}` or `{"package":"com.netflix.ninja"}` | `{"ok":true,"pkg":"…","label":"…"}` |
 | `POST /api/search` | `{"query":"dune","target":"auto"}` | `ActionResult` |

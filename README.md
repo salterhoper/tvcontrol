@@ -149,10 +149,11 @@ for sideloading. The same four values work locally through an `android/keystore.
 
 Honest limits, because they shape the design:
 
-- **No key event injection.** Without root or an ADB connection, an app cannot inject D-pad keys
-  system-wide. TV Control drives the *focus system* instead, which is how TV UIs are built. In the
-  handful of apps that do not expose focus targets, movement reports a failure rather than
-  guessing (see `docs/ARCHITECTURE.md`).
+- **Real arrow and OK keys need Android 13.** From Android 13 the accessibility service sends real
+  D-pad presses, so every app reacts as it does to the physical remote. Older versions have no such
+  thing without root or ADB: there TV Control moves the *focus* instead, and in the handful of apps
+  that do not expose focus targets, movement reports a failure rather than guessing (see
+  `docs/ARCHITECTURE.md`).
 - **No power key, no long-press MENU.** Both need privileges a sideloaded app cannot have.
 - **No YouTube in-video ads.** The player fetches its ads and its video from the same `googlevideo.com`
   hosts, so DNS-level filtering cannot tell them apart. The ad blocking above is real for everything
